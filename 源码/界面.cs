@@ -47,8 +47,12 @@ namespace 氏族
             public RectTransform 矩;
             public Image 图;
             public Color 常色;
+            public Color 悬色;      // 每颗钮自己的悬停色：蓝钮提亮，不再一律变卡灰
             public UnityAction 法;
         }
+
+        // 命中检测每帧每块热区都调一次，角点数组复用，别每秒造几千个小数组。
+        private static readonly Vector3[] 角点 = new Vector3[4];
 
         private static GameObject 根;
         private static RectTransform 板;
@@ -68,6 +72,7 @@ namespace 氏族
         private static Vector2 拖起鼠;
         private static Vector2 拖起板;
         private static float 上次重绘;
+        private static float 上次拖点 = -999f;
 
         public static int 层;
         public static string 选中种 = "human";
@@ -235,6 +240,7 @@ namespace 氏族
 
         public static void 强刷()
         {
+            检测.作废();
             读数.采集();
             联动.刷新(true);
             联动.升格();
@@ -278,7 +284,7 @@ namespace 氏族
             {
                 if (按)
                 {
-                    板.anchoredPosition = 拖起板 + (鼠 - 拖起鼠);
+                    板.anchoredPosition = 收边(拖起板 + (鼠 - 拖起鼠));
                     上帧按住 = true;
                     return;
                 }
@@ -313,11 +319,29 @@ namespace 氏族
             }
             if (按 && !上帧按住 && 命中 < 0 && 落在内(拖区, 鼠))
             {
-                拖中 = true;
-                拖起鼠 = 鼠;
-                拖起板 = 板.anchoredPosition;
+                // 标题条双击回中：拖到半屏再想挪回来，比一格一格拖省事。
+                if (Time.unscaledTime - 上次拖点 < 0.35f)
+                {
+                    板.anchoredPosition = new Vector2(0f, 4f);
+                    上次拖点 = -999f;
+                }
+                else
+                {
+                    上次拖点 = Time.unscaledTime;
+                    拖中 = true;
+                    拖起鼠 = 鼠;
+                    拖起板 = 板.anchoredPosition;
+                }
             }
             上帧按住 = 按;
+        }
+
+        // 拖拽边界：留一条边在屏内，别让面板整块拖出屏幕捞不回来。
+        private static Vector2 收边(Vector2 位)
+        {
+            float 半x = Mathf.Max(0f, Screen.width / 2f - 120f);
+            float 半y = Mathf.Max(0f, Screen.height / 2f - 80f);
+            return new Vector2(Mathf.Clamp(位.x, -半x, 半x), Mathf.Clamp(位.y, -半y, 半y));
         }
 
         private static int 试(热区 区, Vector2 鼠, bool 按, int 位, int 命中)
@@ -325,9 +349,9 @@ namespace 氏族
             bool 在 = 落在内(区.矩, 鼠);
             if (在)
             {
-                if (区.图 != null && 区.图.color != 卡悬)
+                if (区.图 != null && 区.图.color != 区.悬色)
                 {
-                    区.图.color = 卡悬;
+                    区.图.color = 区.悬色;
                 }
                 区.矩.localScale = 按 ? new Vector3(0.96f, 0.96f, 1f) : Vector3.one;
                 if (命中 < 0)
@@ -337,7 +361,7 @@ namespace 氏族
             }
             else
             {
-                if (区.图 != null && 区.图.color == 卡悬)
+                if (区.图 != null && 区.图.color != 区.常色)
                 {
                     区.图.color = 区.常色;
                 }
@@ -355,12 +379,20 @@ namespace 氏族
             {
                 return false;
             }
-            Vector3[] 角点 = new Vector3[4];
             矩.GetWorldCorners(角点);
             Vector2 左 = RectTransformUtility.WorldToScreenPoint(null, 角点[0]);
             Vector2 右 = RectTransformUtility.WorldToScreenPoint(null, 角点[2]);
             return 鼠.x >= 左.x - 4f && 鼠.x <= 右.x + 4f
                 && 鼠.y >= 左.y - 4f && 鼠.y <= 右.y + 4f;
+        }
+
+        // 悬停色：深卡提一档，彩色钮往白里提一点，保住「这是颗蓝钮」的观感。
+        private static Color 悬(Color 常)
+        {
+            float 亮 = 0.12f;
+            return new Color(
+                Mathf.Lerp(常.r, 1f, 亮), Mathf.Lerp(常.g, 1f, 亮),
+                Mathf.Lerp(常.b, 1f, 亮), 常.a);
         }
 
         // ── 重绘 ────────────────────────────────────────────────
@@ -390,7 +422,7 @@ namespace 氏族
             float 题x = 有返回 ? 78f : 28f;
             标题文.rectTransform.anchoredPosition = new Vector2(题x, -16f);
             副标文.rectTransform.anchoredPosition = new Vector2(题x, -56f);
-            副标文.rectTransform.sizeDelta = new Vector2(板宽 - 题x - 90f, 24f);
+            副标文.rectTransform.sizeDelta = new Vector2(板宽 - 282f - 题x, 24f);
             if (层 == 0)
             {
                 标题文.text = "氏族";
@@ -473,11 +505,14 @@ namespace 氏族
             {
                 板块卡(0f, 380f, "其他族", "他", "四家之外的族系", 他, 数人("其他"), 4, 664f, 104f);
             }
-            Text 注 = 字(内容, "注", 12, 三文, TextAnchor.MiddleLeft, 0f, 396f + (他 > 0 ? 60f : 0f), 列宽, 42f);
-            注.text = 检测.一句话() + " ｜ 可立族的按「立族」组出来"
-                + (联动.有修仙 ? "\n" + 联动.灵气话() + " ｜ 修士 " + 联动.修士数() + " 人，可在右上「榜」看排行"
-                    : "\n未装「修仙模组」：装上后这里会多出灵气与修士读数");
-            return 396f + (他 > 0 ? 60f : 0f) + 50f;
+            // 有「其他族」那一条时，注释要落到它下面，不然会压在这条卡上。
+            float 注y = 他 > 0 ? 496f : 396f;
+            Text 注 = 字(内容, "注", 12, 三文, TextAnchor.MiddleLeft, 0f, 注y, 列宽, 44f);
+            检测.快照 读 = 检测.取(false);
+            注.text = 读.一句 + (读.可立 > 0 ? " ｜ 点「立族」把他们组出来" : "")
+                + (联动.有修仙 ? "\n" + 联动.灵气话() + "，可在右上「榜 / 仙」看排行与修士"
+                    : "\n未装「修仙模组」：装上后这里会多出灵气、修士与仙门读数");
+            return 注y + 54f;
         }
 
         private static void 板块卡(float x, float y, string 名, string 单字, string 说, int 族数, int 人数,
@@ -521,7 +556,7 @@ namespace 氏族
         {
             List<族行> 册 = 该种();
             Text 头 = 字(内容, "头", 13, 次文, TextAnchor.MiddleLeft, 0f, 0f, 列宽, 22f);
-            头.text = "共 " + 册.Count + " 族 ｜ 按人数排序";
+            头.text = "共 " + 册.Count + " 族 ｜ 按人数排序 ｜ 场上可立 " + 检测.取(false).可立 + " 人";
 
             if (册.Count == 0)
             {
@@ -550,14 +585,14 @@ namespace 氏族
                 族行 行 = 册[位];
                 float y = 30f + i * 122f;
                 Image 卡 = 卡体(内容, 0f, y, 列宽, 112f, 24, 造进族(行));
-                Color 重 = 行.人数 >= 60 ? 金 : 次文;
+                Color 重 = 行.人数 >= 检测.大宗线 ? 金 : 次文;
                 Text 名 = 字(卡.transform, "名", 20, 正文, TextAnchor.MiddleLeft, 24f, 18f, 430f, 28f);
                 名.text = 行.名;
                 Text 副 = 字(卡.transform, "副", 12, 次文, TextAnchor.MiddleLeft, 24f, 52f, 520f, 22f);
                 副.text = 行.人数 + " 人 ｜ 族长 " + 行.族长 + " ｜ 最高第 " + Mathf.Max(1, 行.最高代) + " 代"
                     + (联动.有修仙 ? (" ｜ 修 " + 联动.某族修士(行.族 == null ? 0 : 行.族.id) + " 人") : "");
                 Text 序 = 字(卡.transform, "序", 12, 三文, TextAnchor.MiddleRight, 列宽 - 160f, 18f, 110f, 22f);
-                序.text = (位 + 1).ToString("00") + (行.人数 >= 60 ? " 大宗" : "");
+                序.text = (位 + 1).ToString("00") + (行.人数 >= 检测.大宗线 ? " 大宗" : "");
                 Text 箭 = 字(卡.transform, "箭", 20, 重, TextAnchor.MiddleCenter, 列宽 - 44f, 44f, 26f, 26f);
                 箭.text = "›";
             }
@@ -606,8 +641,12 @@ namespace 氏族
 
         private static void 下一页()
         {
-            页++;
-            重绘();
+            int 页数 = (该种().Count + 4) / 5;
+            if (页 + 1 < 页数)
+            {
+                页++;
+                重绘();
+            }
         }
 
         // ── 第 2 层：族谱详情 ───────────────────────────────────
@@ -621,24 +660,24 @@ namespace 氏族
                 return 220f;
             }
             Text 号 = 字(内容, "号", 12, 金, TextAnchor.MiddleLeft, 0f, 0f, 列宽, 22f);
-            号.text = "第 " + Mathf.Max(1, 行.已用辈) + " 代当家 ｜ 字辈第 " + Mathf.Max(1, 行.已用辈) + " 字为今辈"
+            号.text = "第 " + Mathf.Max(1, 行.已用辈) + " 代当家"
                 + (联动.有修仙 ? (" ｜ 族运 " + 联动.族运(行.族 == null ? 0 : 行.族.id, 行.人数)
                     + " ｜ 最高 " + 联动.某族最高(行.族 == null ? 0 : 行.族.id)) : "");
 
             统计(0f, 28f, "在册", 行.人数.ToString(), 主蓝);
-            统计(170f, 28f, "族长", 行.族长, 金);
-            统计(340f, 28f, "最高代", "第 " + Mathf.Max(1, 行.最高代) + " 代", 青);
+            统计(166f, 28f, "族长", 行.族长, 金);
+            统计(332f, 28f, "最高代", "第 " + Mathf.Max(1, 行.最高代) + " 代", 青);
             if (联动.有修仙)
             {
-                统计(510f, 28f, "修士", 联动.某族修士(行.族 == null ? 0 : 行.族.id) + " 人", 金);
+                统计(498f, 28f, "修士", 联动.某族修士(行.族 == null ? 0 : 行.族.id) + " 人", 金);
             }
             else
             {
-                统计(510f, 28f, "字辈已用", 行.已用辈 + " / 18", 次文);
+                统计(498f, 28f, "字辈已用", 行.已用辈 + " / 18", 次文);
             }
 
             Text 辈标 = 字(内容, "辈标", 12, 三文, TextAnchor.MiddleLeft, 0f, 104f, 列宽, 22f);
-            辈标.text = "字　辈";
+            辈标.text = "字　辈 ｜ 第 " + Mathf.Max(1, 行.已用辈) + " 字为今辈 ｜ 已用 " + 行.已用辈 + " / 18";
             string 诗 = 行.字辈 == null ? "" : 行.字辈;
             int 今 = Mathf.Max(1, 行.已用辈);
             for (int i = 0; i < 18; i++)
@@ -686,8 +725,9 @@ namespace 氏族
             Text 代文 = 字(格矩, "代", 10, 三文, TextAnchor.MiddleRight, 12f, 6f, 130f, 18f);
             代文.text = "第" + 代 + "格";
             Text 表文 = 字(格矩, "代表", 13, 人 > 0 ? 次文 : 三文, TextAnchor.MiddleLeft, 12f, 28f, 130f, 22f);
-            表文.text = string.IsNullOrEmpty(表) ? "—"
+            string 名带境 = string.IsNullOrEmpty(表) ? ""
                 : (联动.有修仙 && 联动.人的境界(表).Length > 0 ? 表 + "·" + 联动.人的境界(表) : 表);
+            表文.text = 名带境.Length == 0 ? "—" : (名带境.Length > 9 ? 名带境.Substring(0, 8) + "…" : 名带境);
         }
 
         private static void 统计(float x, float y, string 标, string 值, Color 色)
@@ -705,6 +745,7 @@ namespace 氏族
         private static void 点立族()
         {
             最后动作 = 动作.立族();
+            检测.作废();
             最近 = 最后动作;
             重绘();
             ModEntry.说("界面立族：" + 最后动作);
@@ -713,6 +754,7 @@ namespace 氏族
         private static void 点续辈()
         {
             最后动作 = 动作.续辈();
+            检测.作废();
             重绘();
             ModEntry.说("界面续辈：" + 最后动作);
         }
@@ -720,6 +762,7 @@ namespace 氏族
         private static void 点还原()
         {
             最后动作 = 动作.还原();
+            检测.作废();
             重绘();
             ModEntry.说("界面还原：" + 最后动作);
         }
@@ -898,7 +941,7 @@ namespace 氏族
                 return 下 + 28f;
             }
             Text 仙题 = 字(内容, "仙题", 12, 三文, TextAnchor.MiddleLeft, 0f, 下, 列宽, 22f);
-            仙题.text = "修士榜 ｜ " + 联动.灵气话() + " ｜ 共 " + 联动.修士数() + " 人";
+            仙题.text = "修士榜 ｜ " + 联动.灵气话() + " ｜ 共 " + 联动.修士数() + " 人 ｜ 前 4 名按境界序";
             List<object[]> 榜 = 联动.榜(6);
             if (榜.Count == 0)
             {
@@ -910,8 +953,10 @@ namespace 氏族
             {
                 float y = 下 + 26f + i * 46f;
                 Image 条 = 卡体(内容, 0f, y, 列宽, 40f, 18, null);
-                Text 名 = 字(条.transform, "名", 14, 正文, TextAnchor.MiddleLeft, 46f, 6f, 240f, 28f);
-                名.text = 榜[i][0].ToString();
+                Text 名 = 字(条.transform, "名", 14, 正文, TextAnchor.MiddleLeft, 46f, 6f, 260f, 28f);
+                string 榜名 = 榜[i][0] == null ? "无名" : 榜[i][0].ToString();
+                string 族名 = 联动.人的族名(榜名);
+                名.text = 族名.Length > 0 ? 榜名 + "　" + 族名 : 榜名;
                 Text 序 = 字(条.transform, "序", 12, 三文, TextAnchor.MiddleLeft, 16f, 6f, 30f, 28f);
                 序.text = (i + 1).ToString("00");
                 Text 界 = 字(条.transform, "界", 13, 金, TextAnchor.MiddleRight, 列宽 - 240f, 6f, 220f, 28f);
@@ -986,6 +1031,16 @@ namespace 氏族
             开关行(340f, "他族也走中式", "精灵、兽人、矮人也用「姓＋氏」的句式", Settings.非人族中式, 反他族);
             开关行(408f, "F8 热键", "关掉后只能用页签钮（点氏族页签再点入口）进出面板", Settings.热键开窗, 反热键);
 
+            // 检测快照：把「为什么面板不再每秒扫全场」写在面板上，顺便留个手动重扫。
+            检测.快照 读 = 检测.取(false);
+            Image 快 = 卡体(内容, 0f, 476f, 列宽, 60f, 22, null);
+            Text 快名 = 字(快.transform, "名", 15, 正文, TextAnchor.MiddleLeft, 20f, 8f, 320f, 24f);
+            快名.text = "检测快照";
+            Text 快说 = 字(快.transform, "说", 11, 三文, TextAnchor.MiddleLeft, 20f, 34f, 380f, 18f);
+            快说.text = (读.有效 ? "已扫 " + Mathf.Max(0f, Time.unscaledTime - 读.时刻).ToString("0.0") + " 秒"
+                    : "还没扫") + " ｜ " + 读.一句;
+            钮(快.transform, "重扫", "立即重扫", 列宽 - 136f, 14f, 116f, 32f, 条底, 点重扫, 正文);
+
             Image 距 = 卡体(内容, 0f, 544f, 列宽, 60f, 22, null);
             Text 距名 = 字(距.transform, "名", 15, 正文, TextAnchor.MiddleLeft, 20f, 8f, 300f, 24f);
             距名.text = "代距（估算无父链时一代多少年）";
@@ -998,6 +1053,16 @@ namespace 氏族
             脚.text = "这些开关只改内存里的这一局；要长期生效请改 default_config.json。\n"
                 + "当前：" + Settings.摘要();
             return 668f;
+        }
+
+        private static void 点重扫()
+        {
+            检测.作废();
+            读数.采集();
+            联动.刷新(true);
+            检测.取(true);
+            最后动作 = "检测已重算 ｜ " + 检测.一句话();
+            重绘();
         }
 
         private static void 开关行(float y, string 名, string 说明, bool 值, UnityAction 法)
@@ -1229,6 +1294,7 @@ namespace 氏族
                 区.矩 = 矩;
                 区.图 = 图;
                 区.常色 = 卡底;
+                区.悬色 = 卡悬;
                 区.法 = 法;
                 页热.Add(区);
             }
@@ -1250,6 +1316,7 @@ namespace 氏族
             区.矩 = 矩;
             区.图 = 图;
             区.常色 = 色;
+            区.悬色 = 悬(色);
             区.法 = 法;
             页热.Add(区);
             Text 文文 = 字(矩, "文", 15, 字色, TextAnchor.MiddleCenter, 0f, 0f, 宽, 高);
@@ -1266,6 +1333,7 @@ namespace 氏族
             区.矩 = 矩;
             区.图 = 图;
             区.常色 = 色;
+            区.悬色 = 悬(色);
             区.法 = 法;
             热.Add(区);
             Text 文文 = 字(矩, "文", 20, 字色, TextAnchor.MiddleCenter, 0f, 0f, 宽, 高);
@@ -1281,6 +1349,13 @@ namespace 氏族
         }
     }
 }
+
+
+
+
+
+
+
 
 
 

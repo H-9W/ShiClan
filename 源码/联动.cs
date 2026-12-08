@@ -375,6 +375,22 @@ namespace 氏族
             return 族飞升.TryGetValue(族ID, out 数) ? 数 : 0;
         }
 
+        public static string 人的族名(string 名)
+        {
+            if (名 == null)
+            {
+                return "";
+            }
+            for (int i = 0; i < 表.Count; i++)
+            {
+                if (表[i].名 == 名)
+                {
+                    return 表[i].族名;
+                }
+            }
+            return "";
+        }
+
         public static string 人的境界(string 名)
         {
             string 境;
@@ -508,4 +524,5 @@ namespace 氏族
         }
     }
 }
+
 

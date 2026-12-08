@@ -7,7 +7,7 @@ namespace 氏族
     // 四个阶段各打一行，日志能分清「没装载」「装载了没补词条」「词条补了没建窗」是哪一节断的。
     public class ModEntry : BasicMod<ModEntry>
     {
-        public const string 版本 = "1.0.0";
+        public const string 版本 = "1.0.1";
 
         public const string 组 = "shiclan_main";
         public const string 键启用 = "shiclan_enabled";
@@ -237,6 +237,7 @@ namespace 氏族
         }
     }
 }
+
 
 
 

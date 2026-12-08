@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/banner.jpg" alt="ShiClan · WorldBox Mod" width="100%"></p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/version-1.0.0-c8a55b?style=for-the-badge&labelColor=1b1f1c"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/version-1.0.1-c8a55b?style=for-the-badge&labelColor=1b1f1c"></a>
   <img src="https://img.shields.io/badge/platform-WorldBox%20%C2%B7%20NeoModLoader-2f6f52?style=for-the-badge&labelColor=1b1f1c">
   <img src="https://img.shields.io/badge/C%23-5-3a6ea5?style=for-the-badge&labelColor=1b1f1c">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-b5651d?style=for-the-badge&labelColor=1b1f1c"></a>
@@ -31,7 +31,7 @@ and a <b>19-cell ancestor chart</b> (nine up, self, nine down) showing how many 
 
 ## Install
 
-1. Download `ShiClan-1.0.0.zip` from the [latest release](../../releases/latest) and unzip it.
+1. Download `ShiClan-1.0.1.zip` from the [latest release](../../releases/latest) and unzip it.
 2. Drop the whole `氏族` folder into:
 
    ```
@@ -42,7 +42,7 @@ and a <b>19-cell ancestor chart</b> (nine up, self, nine down) showing how many 
 4. Launch the game. This log line means it loaded:
 
    ```
-   [氏族] 阶段 Init：氏族模组 v1.0.0 进了游戏
+   [氏族] 阶段 Init：氏族模组 v1.0.1 进了游戏
    ```
 
 > NML compiles `源码\*.cs` at runtime; you do not need to build anything. Edit a `.cs` file, relaunch, done.
@@ -159,7 +159,7 @@ flowchart LR
 
 ```
 氏族/
-├─ mod.json                  # GUID qoder.clan, ModType NEOMOD, version 1.0.0
+├─ mod.json                  # GUID qoder.clan, ModType NEOMOD, version 1.0.1
 ├─ default_config.json       # 10 settings, group shiclan_main
 ├─ 源码/                     # all C# sources, compiled by NML at runtime
 ├─ 图标/                     # 256×256 icons for the tab and action buttons
@@ -185,11 +185,22 @@ Get-Content .\default_config.json -Raw | ConvertFrom-Json | Out-Null
 
 ---
 
+## 1.0.1 refinements
+
+**Snapshot-based readings (`检测.cs`)** — the panel used to re-scan every actor on every repaint (kindred layer once, footer again, ranking page again). Now one snapshot is reused for 2.5 s; repaints only read fields, and 「刷」 or the settings-page 「立即重扫」 forces a recount. Clan count, enrolled people, great clans and largest clan come from a single pass over `读数.族表`, with `检测.大宗线 = 60` as the only threshold, and 「可立族」 still matches `动作.立族()` line by line. New readings: cultivators, immortal-gate clans, unreadable containers — plus a 「检测快照」 card in settings showing the snapshot age and a rescan button.
+
+**Panel polish** — every button has its own hover tint (blue buttons brighten instead of going flat grey); double-click the title bar to re-centre; dragging is clamped so the panel can never leave the screen; the subtitle is width-limited so it no longer slides under the 「仙」 button; the four genealogy stat blocks sit on a 166 px grid and no longer overflow by 4 px; the footer note shifts down 100 px when an 「其他族」 card is present; the genealogy index row and the generation-poem heading split duties; 「name · realm」 truncates past 9 characters; pagination stops at the last page; the cultivator board shows each member's clan.
+
+**Allocation** — hit-testing reuses a corner array instead of allocating a thousand small arrays per second.
+
+---
+
 ## Download
 
 | Version | File | Size | Platform | Date |
 |---|---|---|---|---|
 | 1.0.0 | [ShiClan-1.0.0.zip](../../releases/download/v1.0.0/ShiClan-1.0.0.zip) | ≈ 89 KB | WorldBox + NML | 2026-12-08 |
+| 1.0.1 | [ShiClan-1.0.1.zip](../../releases/download/v1.0.1/ShiClan-1.0.1.zip) | ≈ 92 KB | WorldBox + NML | 2026-12-09 |
 
 > Unzip and drop the whole `氏族` folder into `worldbox_Data\StreamingAssets\mods\`. Checksums and notes live in [CHANGELOG.md](CHANGELOG.md) and the matching release.
 
