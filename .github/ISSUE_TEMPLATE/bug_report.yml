@@ -1,0 +1,65 @@
+name: 问题反馈
+description: 装了模组之后哪里不对，用这张表报。
+title: "[问题] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        先把下面三项写清楚，能省一轮来回：**装了什么**、**日志有没有装载行**、**怎么复现**。
+        日志在 `worldbox_Data\output_log.txt`，搜 `[氏族]` 就能定位到本模组。
+
+  - type: input
+    id: mod-version
+    attributes:
+      label: 模组版本
+      description: 看 `mod.json` 里的 `version`，或面板标题上的版本
+      placeholder: 1.0.0
+    validations:
+      required: true
+
+  - type: input
+    id: game-version
+    attributes:
+      label: 游戏与 NML 版本
+      description: WorldBox 版本号 + NeoModLoader 版本
+      placeholder: WorldBox 0.22.x / NML 1.x
+    validations:
+      required: true
+
+  - type: textarea
+    id: other-mods
+    attributes:
+      label: 同装的其它模组
+      description: 有联动嫌疑的（比如修仙模组）一定写上
+      placeholder: 修仙模组 x.x / 上帝辅助增强 x.x
+    validations:
+      required: false
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 现象
+      description: 你看到什么、期望看到什么
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 进一个新世界
+        2. 点底部「氏族」页签
+        3. 层 1 翻到第 2 页时……
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 相关日志
+      description: 贴 `output_log.txt` 里含 `[氏族]` 的行，别贴整份
+      render: text
+    validations:
+      required: false

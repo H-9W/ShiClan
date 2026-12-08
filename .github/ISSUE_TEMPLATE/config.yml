@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 下载与版本记录
+    url: https://github.com/H-9W/ShiClan/releases
+    about: 先看发行包里有没有你要的版本，再提问题。
+  - name: 安装与配置说明
+    url: https://github.com/H-9W/ShiClan#readme
+    about: 装不上、面板找不到，README 里的「安装」「常见问题」两节先过一遍。

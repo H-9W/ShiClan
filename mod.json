@@ -1,0 +1,14 @@
+{
+  "name": "氏族",
+  "GUID": "qoder.clan",
+  "author": "QODER",
+  "version": "1.0.0",
+  "description": "把游戏里那套英文拼出来的氏族改成中国古代氏族：姓 + 郡望 + 氏（如「陇西李氏」），人物按族内代数取字辈起名（如「李承宗」），一族人共用一首十八字字辈诗，从鼻祖一路传到耳孙。王国、城市、家族、文明、语言、宗教、联盟、亚种的名字一并改成中文古风，面板与日志全中文；另有一页「族谱」按祖宗十八代十九格铺开，看得见每一代有几个人、族长在哪一代。只改名字与立族，不动游戏的人数额度与继承规则。",
+  "ModType": "NEOMOD",
+  "UsePublicizedAssembly": true,
+  "iconPath": "",
+  "Dependencies": [],
+  "OptionalDependencies": [],
+  "IncompatibleWith": []
+}
+

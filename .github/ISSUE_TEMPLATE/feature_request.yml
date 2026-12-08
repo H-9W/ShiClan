@@ -1,0 +1,35 @@
+name: 功能建议
+description: 想让氏族模组多做点什么。
+title: "[建议] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: 想要什么
+      description: 一句话说清要做的事，再补一句为什么
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: 落在哪块
+      options:
+        - 立族与起名
+        - 字辈与族谱
+        - 界面与交互
+        - 名牌中文化（王国 / 城市 / 家族 / 文明 / 语言 / 宗教 / 联盟 / 亚种）
+        - 与修仙模组联动
+        - 配置项
+        - 其它
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 现在的替代做法
+      description: 目前你怎么绕过去的，或者游戏里已有哪套机制接近这个效果
+    validations:
+      required: false
