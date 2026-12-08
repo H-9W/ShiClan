@@ -31,7 +31,7 @@ and a <b>19-cell ancestor chart</b> (nine up, self, nine down) showing how many 
 
 ## Install
 
-1. Download `ShiClan-1.0.1.zip` from the [latest release](../../releases/latest) and unzip it.
+1. Download the latest `ShiClan-<version>.zip` from the [latest release](../../releases/latest) and unzip it.
 2. Drop the whole `氏族` folder into:
 
    ```
