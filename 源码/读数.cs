@@ -13,6 +13,7 @@ namespace 氏族
         public string 字辈;
         public int 已用辈;
         public int 最高代;
+        public int 格数 = 19;                // 这一族的族谱格数：18 或 19
         public int[] 代分布 = new int[24];   // 1..22 逐格，23 收「第 23 代以上」
         public List<string> 各代代表 = new List<string>();
 
@@ -166,6 +167,7 @@ namespace 氏族
             {
                 族档 档0 = 命名.取族档(行.族);
                 行.字辈 = 档0.字辈;
+                行.格数 = 档0.格数 == 18 ? 18 : 19;
                 foreach (Actor a in 行.族.getUnits())
                 {
                     if (a == null)
@@ -201,3 +203,4 @@ namespace 氏族
         }
     }
 }
+

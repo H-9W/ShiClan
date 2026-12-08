@@ -118,7 +118,8 @@ A real father chain is always followed upwards. Without one, generations are est
 | `shiclan_gen_gap` | Int | `18` | Years per generation when no father chain exists (8–30) |
 | `shiclan_zi_cycle` | Bool | `true` | Restart the poem after 18 generations |
 | `shiclan_female_gen` | Bool | `true` | Women also receive generation characters |
-| `shiclan_long_clan` | Bool | `true` | Long clan names (commandery + surname + clan) |
+| `shiclan_long_clan` | Bool | `true` | Legacy switch, superseded by `shiclan_name_style` in 1.0.1 (kept so old configs still load) |
+| `shiclan_name_style` | Int | `0` | Clan-name pattern: `0` surname + 氏 / `1` settlement + surname + surname-clan / `2` commandery + surname + clan |
 | `shiclan_style_other` | Bool | `true` | Chinese-style patterns for elves / orcs / dwarves |
 | `shiclan_live_watch` | Bool | `true` | Live renaming |
 | `shiclan_hotkey` | Bool | `true` | F8 opens the panel |
@@ -160,7 +161,7 @@ flowchart LR
 ```
 氏族/
 ├─ mod.json                  # GUID qoder.clan, ModType NEOMOD, version 1.0.1
-├─ default_config.json       # 10 settings, group shiclan_main
+├─ default_config.json       # 11 settings, group shiclan_main
 ├─ 源码/                     # all C# sources, compiled by NML at runtime
 ├─ 图标/                     # 256×256 icons for the tab and action buttons
 ├─ 族谱/                     # where "export genealogy" writes
@@ -195,12 +196,24 @@ Get-Content .\default_config.json -Raw | ConvertFrom-Json | Out-Null
 
 ---
 
+## 1.0.1-fix1 — surname-first naming and the found-a-clan entry
+
+- **Surname follows the person**: the founding page defaults the surname to the patriarch's first character (唐三 → 唐氏) instead of a random draw from a 70-surname pool; press 「换姓」 to override with a picked surname / commandery.
+- A surname missing from the commandery table leaves the commandery blank, so no more 「陇西唐氏」 style mismatches.
+- **Settlement** is the city's current Chinese name (city / town / village suffix preserved); falls back to the place-name pool, then to 「未取到」 with the pattern greyed out.
+- **Layer 6 founding page**: pick a patriarch (sorted by age, rerollable), change the surname, preview the three name patterns live, edit the clan name, cycle 16 poems, switch between 18 and 19 cells. 「立族」 now only opens the page; 「确认立族」 builds the clan and jumps straight to its genealogy.
+- After founding, the patriarch keeps his original name; only members whose name clashes with the new surname are renamed.
+- **NML cache**: NML prefers `mods\NML\CompiledMods\QODER_CLAN.dll`. Delete that file after swapping sources, or the old code keeps running.
+
+---
+
 ## Download
 
 | Version | File | Size | Platform | Date |
 |---|---|---|---|---|
 | 1.0.0 | [ShiClan-1.0.0.zip](../../releases/download/v1.0.0/ShiClan-1.0.0.zip) | ≈ 89 KB | WorldBox + NML | 2026-12-08 |
 | 1.0.1 | [ShiClan-1.0.1.zip](../../releases/download/v1.0.1/ShiClan-1.0.1.zip) | ≈ 92 KB | WorldBox + NML | 2026-12-09 |
+| 1.0.1 (fix1) | [ShiClan-1.0.1-fix1.zip](../../releases/download/v1.0.1-fix1/ShiClan-1.0.1-fix1.zip) | ≈ 103 KB | WorldBox + NML | 2026-12-09 |
 
 > Unzip and drop the whole `氏族` folder into `worldbox_Data\StreamingAssets\mods\`. Checksums and notes live in [CHANGELOG.md](CHANGELOG.md) and the matching release.
 

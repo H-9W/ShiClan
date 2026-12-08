@@ -82,6 +82,23 @@ namespace 氏族
         public static string 最近 = "还没建";
         public static string 最后动作 = "";
 
+        // 立族页（第 6 层）的状态：族长、姓、聚落、风格、字辈、格数、手改名。
+        private static Actor 族主人;
+        private static int 候选起;
+        private static int 姓位;
+        private static string 立族地名 = "";
+        private static string 立族名 = "";
+        private static string 立族首 = "";
+        private static int 立族格 = 19;
+        private static int 立族风格;
+        private static bool 名手改;
+        private static bool 姓手改;   // 按过「换姓」之后，姓就不再跟着族长的名字走
+        private static string 姓存 = "";
+        private static bool 输名中;
+        private static int 首序;
+        private static int 立族来层;
+        private static Text 名字文;
+
         public static bool 已建
         {
             get { return 板 != null; }
@@ -201,7 +218,15 @@ namespace 氏族
                 关闭();
                 return;
             }
-            层--;
+            if (层 == 6)
+            {
+                层 = 立族来层;
+                输名中 = false;
+            }
+            else
+            {
+                层--;
+            }
             页 = 0;
             最后动作 = "返回上一层";
             重绘();
@@ -274,8 +299,44 @@ namespace 氏族
             }
             if (Input.GetKeyDown(KeyCode.Escape))
             {
+                // 正在敲族名时，Esc 先退输入，再退页。
+                if (层 == 6 && 输名中)
+                {
+                    输名中 = false;
+                    if (名字文 != null)
+                    {
+                        名字文.text = 立族名.Length > 0 ? 立族名 : "输字…";
+                    }
+                    return;
+                }
                 退一层();
                 return;
+            }
+            // 立族页的族名输入：自建 UI 没有 InputField，只能收 Input.inputString。
+            // 英文数字一定进得来；中文要看输入法有没有把字符吐给 Unity。
+            if (层 == 6 && 输名中)
+            {
+                string 打 = Input.inputString;
+                if (!string.IsNullOrEmpty(打))
+                {
+                    for (int i = 0; i < 打.Length; i++)
+                    {
+                        char 码 = 打[i];
+                        if (码 == '\b')
+                        {
+                            立族名 = 立族名.Length > 0 ? 立族名.Substring(0, 立族名.Length - 1) : "";
+                        }
+                        else if (码 >= ' ' && 码 != '\n' && 码 != '\r' && 立族名.Length < 12)
+                        {
+                            立族名 += 码;
+                        }
+                    }
+                    名手改 = 立族名.Length > 0;
+                    if (名字文 != null)
+                    {
+                        名字文.text = (立族名.Length > 0 ? 立族名 : "输字…") + "｜";
+                    }
+                }
             }
             Vector2 鼠 = Input.mousePosition;
             bool 按 = Input.GetMouseButton(0);
@@ -298,6 +359,15 @@ namespace 氏族
             for (int i = 0; i < 页热.Count; i++)
             {
                 命中 = 试(页热[i], 鼠, 按, 热.Count + i, 命中);
+            }
+            // 点在空白处就收起族名输入框（层 6 专用）。
+            if (按 && !上帧按住 && 命中 < 0 && 层 == 6 && 输名中 && !落在内(拖区, 鼠))
+            {
+                输名中 = false;
+                if (名字文 != null)
+                {
+                    名字文.text = 立族名.Length > 0 ? 立族名 : "输字…";
+                }
             }
             // 用「这一帧按住了、上一帧没有」判点击：Down 只亮一帧，合成输入很容易漏过去。
             if (按 && !上帧按住 && 命中 >= 0)
@@ -434,6 +504,12 @@ namespace 氏族
                 标题文.text = 种名(选中种);
                 副标文.text = "此族系的氏族 ｜ 点族卡进入族谱";
                 定高(画列表());
+            }
+            else if (层 == 6)
+            {
+                标题文.text = "立族";
+                副标文.text = "自定义 ｜ 族长、族名、姓、聚落、字辈、格数 ｜ v" + ModEntry.版本;
+                定高(画立族());
             }
             else if (层 == 5)
             {
@@ -691,8 +767,9 @@ namespace 氏族
             }
 
             Text 世标 = 字(内容, "世标", 12, 三文, TextAnchor.MiddleLeft, 0f, 176f, 列宽, 22f);
-            世标.text = "祖宗十八代 ｜ 十九格（上九代 → 己 → 下九代）";
-            for (int 代 = 1; 代 <= 19; 代++)
+            世标.text = "祖宗十八代 ｜ " + 行.格数 + " 格（"
+                + (行.格数 == 18 ? "上九代 → 子（不含己）" : "上九代 → 己 → 下九代") + "）";
+            for (int 代 = 1; 代 <= 行.格数; 代++)
             {
                 int 位 = 代 - 1;
                 格(代, (位 % 4) * 166f, 200f + (位 / 4) * 66f, 行);
@@ -721,7 +798,7 @@ namespace 氏族
             格图.raycastTarget = false;
             Color 称色 = 代 == 10 ? 金 : (人 > 0 ? 正文 : 三文);
             Text 称 = 字(格矩, "称", 12, 称色, TextAnchor.MiddleLeft, 12f, 6f, 130f, 18f);
-            称.text = 世代.称谓(代) + " ｜ " + 人 + " 人";
+            称.text = 世代.称谓(代, 行.格数) + " ｜ " + 人 + " 人";
             Text 代文 = 字(格矩, "代", 10, 三文, TextAnchor.MiddleRight, 12f, 6f, 130f, 18f);
             代文.text = "第" + 代 + "格";
             Text 表文 = 字(格矩, "代表", 13, 人 > 0 ? 次文 : 三文, TextAnchor.MiddleLeft, 12f, 28f, 130f, 22f);
@@ -741,14 +818,404 @@ namespace 氏族
             标文.text = 标;
         }
 
-        // ── 功能 ────────────────────────────────────────────────
-        private static void 点立族()
+        // ── 第 6 层：立族（自定义）────────────────────────────
+        // 用户口径：「点立族」不该当场造族，而是先进这一页：选族长、定族名（姓＋氏 / 聚落＋姓＋氏）、
+        // 定字辈、定 18 或 19 格，最后才按「确认立族」。
+        private static void 进立族页()
+        {
+            立族来层 = 层;
+            层 = 6;
+            候选起 = 0;
+            名手改 = false;
+            姓手改 = false;
+            姓存 = "";
+            输名中 = false;
+            族主人 = null;
+            立族风格 = Settings.族名风格;
+            try
+            {
+                List<Actor> 候 = 动作.候选人(0, 4);
+                if (候.Count > 0)
+                {
+                    族主人 = 候[0];
+                }
+                刷立族默认();
+            }
+            catch (Exception e)
+            {
+                // 默认值算不出来也别把人卡在原地：页面照开，族名留空，提示一下原因。
+                最后动作 = "立族页默认值没算出来：" + e.GetType().Name + " " + e.Message;
+                ModEntry.说("界面立族页：" + 最后动作);
+            }
+            重绘();
+        }
+
+        private static void 刷立族默认()
+        {
+            string 望 = "";
+            string 姓 = "李";
+            bool 有品 = false;
+            姓位 = 0;
+            if (族主人 != null)
+            {
+                // 姓跟着族长走（唐三 → 唐），玩家按过「换姓」之后才改为自己选的。
+                姓 = 姓手改 && 姓存.Length > 0 ? 姓存 : 命名.取立族姓(族主人);
+                for (int i = 0; i < 命名.姓数(); i++)
+                {
+                    string 望试;
+                    if (命名.姓取(i, out 望试) == 姓)
+                    {
+                        姓位 = i;
+                        望 = 望试;
+                        有品 = true;
+                        break;
+                    }
+                }
+                立族地名 = 命名.取聚落名(族主人);
+            }
+            else if (姓手改 && 姓存.Length > 0)
+            {
+                姓 = 姓存;
+                string 望试;
+                命名.姓取(姓位, out 望试);
+                望 = 望试;
+            }
+            // 姓不在郡望表里（比如「唐」），郡望就留空，免得拼出「陇西唐氏」这种错配。
+            if (!有品 && 族主人 != null)
+            {
+                望 = "";
+            }
+            if (!名手改)
+            {
+                立族名 = 拼族名(姓, 望, 立族地名, 立族风格);
+            }
+            if (立族首 == null || 立族首.Length != 字辈.一首字数)
+            {
+                立族首 = 字辈.取(族主人 == null ? 7L : 族主人.id);
+            }
+        }
+
+        // 页面上当前这套姓：手选过就用选的，没选过就按族长名字的头一个字。
+        private static string 当前姓()
+        {
+            if (姓手改 && 姓存.Length > 0)
+            {
+                return 姓存;
+            }
+            if (族主人 != null)
+            {
+                return 命名.取立族姓(族主人);
+            }
+            string 望;
+            return 命名.姓取(姓位, out 望);
+        }
+
+        private static string 拼族名(string 姓, string 望, string 聚落, int 风格)
+        {
+            if (风格 == 1 && 聚落.Length > 0)
+            {
+                return 聚落 + 姓 + "氏";
+            }
+            if (风格 == 2 && 望.Length > 0)
+            {
+                return 望 + 姓 + "氏";
+            }
+            return 姓 + "氏";
+        }
+
+        private static void 选族主(Actor a)
+        {
+            if (a == null)
+            {
+                return;
+            }
+            族主人 = a;
+            名手改 = false;
+            姓手改 = false;
+            姓存 = "";
+            输名中 = false;
+            刷立族默认();
+            重绘();
+        }
+
+        private static void 换批()
+        {
+            候选起 += 4;
+            List<Actor> 候 = 动作.候选人(候选起, 4);
+            if (候.Count == 0)
+            {
+                候选起 = 0;
+                候 = 动作.候选人(0, 4);
+            }
+            if (候.Count > 0)
+            {
+                族主人 = 候[0];
+            }
+            名手改 = false;
+            姓手改 = false;
+            姓存 = "";
+            输名中 = false;
+            刷立族默认();
+            重绘();
+        }
+
+        private static void 换姓()
+        {
+            姓位 = (姓位 + 1) % Mathf.Max(1, 命名.姓数());
+            string 望;
+            姓存 = 命名.姓取(姓位, out 望);
+            姓手改 = true;
+            名手改 = false;
+            刷立族默认();
+            重绘();
+        }
+
+        private static void 设风格(int 风)
+        {
+            立族风格 = 风;
+            名手改 = false;
+            刷立族默认();
+            重绘();
+        }
+
+        private static void 换首()
+        {
+            首序++;
+            立族首 = 字辈.取(首序 * 31L + (族主人 == null ? 3L : 族主人.id));
+            重绘();
+        }
+
+        private static void 复原名()
+        {
+            名手改 = false;
+            输名中 = false;
+            刷立族默认();
+            重绘();
+        }
+
+        private static void 点名框()
+        {
+            输名中 = true;
+            if (名字文 != null)
+            {
+                名字文.text = (立族名.Length > 0 ? 立族名 : "输字…") + "｜";
+            }
+        }
+
+        private static void 点格数(int 格)
+        {
+            立族格 = 格;
+            重绘();
+        }
+
+        private static void 点确认立族()
+        {
+            if (族主人 == null)
+            {
+                最后动作 = "立族失败：先在候选里点一个人当族长";
+                重绘();
+                return;
+            }
+            string 姓 = 当前姓();
+            最后动作 = 动作.立族(族主人, 立族名, 姓, 立族地名, 立族首, 立族格);
+            最近 = 最后动作;
+            检测.作废();
+            long 号 = 动作.最近族ID;
+            if (号 > 0)
+            {
+                选中族ID = 号;
+                读数.选中ID = 号;
+                读数.采集();
+                读数.采族谱();
+                族行 行 = 当前行();
+                if (行 != null && 行.族 != null)
+                {
+                    string 类 = 命名.取族档(行.族).类;
+                    选中种 = 类 == "精灵" ? "精灵" : (类 == "兽人" ? "兽人" : (类 == "矮人" ? "矮人" : (类 == "人类" ? "人类" : "其他")));
+                }
+                层 = 2;
+                输名中 = false;
+                重绘();
+            }
+            else
+            {
+                重绘();
+            }
+            ModEntry.说("界面立族：" + 最后动作);
+        }
+
+        private static void 点批量立族()
         {
             最后动作 = 动作.立族();
             检测.作废();
             最近 = 最后动作;
             重绘();
-            ModEntry.说("界面立族：" + 最后动作);
+            ModEntry.说("界面批量立族：" + 最后动作);
+        }
+
+        private static float 画立族()
+        {
+            string 姓;
+            string 望;
+            姓 = 命名.姓取(姓位, out 望);
+            Text 引 = 字(内容, "引", 12, 三文, TextAnchor.MiddleLeft, 0f, 0f, 列宽, 20f);
+            引.text = "① 点族长 ② 定族名与姓 ③ 定字辈 ④ 定格数 ⑤ 确认立族";
+
+            List<Actor> 候 = 动作.候选人(候选起, 4);
+            if (候.Count == 0 && 候选起 > 0)
+            {
+                候选起 = 0;
+                候 = 动作.候选人(0, 4);
+            }
+            Text 候标 = 字(内容, "候标", 12, 次文, TextAnchor.MiddleLeft, 0f, 26f, 列宽 - 112f, 20f);
+            候标.text = "① 族长候选 ｜ 无族的文明成年" + (族主人 == null ? " ｜ 还没人选"
+                : (" ｜ 已选 " + 动作.名(族主人)));
+            钮(内容, "换批", "换一批", 列宽 - 104f, 22f, 100f, 28f, 条底, 换批, 次文);
+
+            for (int i = 0; i < 4; i++)
+            {
+                float y = 50f + i * 54f;
+                if (i >= 候.Count)
+                {
+                    Image 空 = 卡体(内容, 0f, y, 列宽, 48f, 20, null);
+                    Text 空文 = 字(空.transform, "文", 12, 三文, TextAnchor.MiddleLeft, 18f, 0f, 列宽 - 36f, 48f);
+                    空文.text = i == 0 ? "场上暂时没有可立族的人" : "—";
+                    continue;
+                }
+                Actor a = 候[i];
+                bool 是 = a == 族主人;
+                Image 卡 = 卡体(内容, 0f, y, 列宽, 48f, 20, 造选人(a));
+                Text 名文 = 字(卡.transform, "名", 15, 是 ? 金 : 正文, TextAnchor.MiddleLeft, 18f, 8f, 240f, 30f);
+                名文.text = 动作.名(a) + (是 ? " ｜ 已选" : "");
+                Text 副文 = 字(卡.transform, "副", 11, 三文, TextAnchor.MiddleLeft, 268f, 14f, 列宽 - 320f, 20f);
+                副文.text = Mathf.RoundToInt(a.age) + " 岁 ｜ " + 年龄带地(a);
+            }
+
+            Text 名标 = 字(内容, "名标", 12, 次文, TextAnchor.MiddleLeft, 0f, 232f, 列宽, 20f);
+            名标.text = "② 族名 ｜ 默认「姓＋氏」；要「镇/村＋姓」就切成聚落式，也可以键盘直接改";
+
+            Text 姓标 = 字(内容, "姓标", 11, 三文, TextAnchor.MiddleLeft, 0f, 256f, 260f, 20f);
+            姓标.text = "姓：" + 姓
+                + (族主人 != null && !姓手改 && 命名.名首字(族主人) == 姓 ? "（取自族长名首字）" : "")
+                + (望.Length > 0 ? " ｜ 郡望 " + 望 : "");
+            Text 地标 = 字(内容, "地标", 11, 立族地名.Length > 0 ? 青 : 三文, TextAnchor.MiddleLeft,
+                268f, 256f, 284f, 20f);
+            地标.text = 立族地名.Length > 0
+                ? ("聚落：" + 立族地名)
+                : "聚落：未取到（族长不在城里）";
+            钮(内容, "换姓", "换姓 ›", 列宽 - 104f, 254f, 100f, 28f, 条底, 换姓, 正文);
+
+            钮(内容, "风0", 拼族名(姓, 望, 立族地名, 0), 0f, 292f, 150f, 30f,
+                立族风格 == 0 ? 主蓝 : 条底, 风格0, 立族风格 == 0 ? 正文 : 次文);
+            钮(内容, "风1", 立族地名.Length > 0 ? 拼族名(姓, 望, 立族地名, 1) : "聚落式（无聚落）",
+                162f, 292f, 196f, 30f,
+                立族风格 == 1 && 立族地名.Length > 0 ? 主蓝 : 条底, 风格1,
+                立族风格 == 1 && 立族地名.Length > 0 ? 正文 : 三文);
+            钮(内容, "风2", 拼族名(姓, 望, 立族地名, 2), 370f, 292f, 196f, 30f,
+                立族风格 == 2 ? 主蓝 : 条底, 风格2, 立族风格 == 2 ? 正文 : 次文);
+
+            Image 名卡 = 卡体(内容, 0f, 330f, 列宽 - 140f, 58f, 20, 点名框);
+            Text 框标 = 字(名卡.transform, "标", 10, 三文, TextAnchor.MiddleLeft, 18f, 6f, 混宽(列宽 - 176f), 16f);
+            框标.text = "族名（键盘可改；中文要靠输入法，打不进来就用上面三个候选）";
+            名字文 = 字(名卡.transform, "名", 19, 立族名.Length > 0 ? 正文 : 三文, TextAnchor.MiddleLeft,
+                18f, 24f, 混宽(列宽 - 176f), 30f);
+            名字文.text = (立族名.Length > 0 ? 立族名 : "输字…") + (输名中 ? "｜" : "");
+            钮(内容, "复原", "按姓氏复原", 列宽 - 132f, 338f, 128f, 40f, 条底, 复原名, 次文);
+
+            Text 辈标 = 字(内容, "辈标", 12, 次文, TextAnchor.MiddleLeft, 0f, 398f, 列宽 - 112f, 20f);
+            辈标.text = "③ 字辈 ｜ 18 字，按族内世代取字" + (首序 > 0 ? " ｜ 已换 " + 首序 + " 首" : "");
+            钮(内容, "换首", "换一首", 列宽 - 104f, 394f, 100f, 28f, 条底, 换首, 次文);
+            Text 诗 = 字(内容, "诗", 16, 金, TextAnchor.MiddleLeft, 0f, 420f, 列宽, 28f);
+            诗.text = 字辈.排版(立族首);
+
+            Text 格标 = 字(内容, "格标", 12, 次文, TextAnchor.MiddleLeft, 0f, 458f, 列宽 - 240f, 20f);
+            格标.text = "④ 族谱格数 ｜ 19 格含「己」，18 格去掉「己」";
+            钮(内容, "格18", "18 格", 280f, 452f, 92f, 32f, 立族格 == 18 ? 主蓝 : 条底, 格18, 立族格 == 18 ? 正文 : 次文);
+            钮(内容, "格19", "19 格", 382f, 452f, 92f, 32f, 立族格 == 19 ? 主蓝 : 条底, 格19, 立族格 == 19 ? 正文 : 次文);
+
+            string 口径 = 立族风格 == 1 ? "聚落＋姓＋氏" : (立族风格 == 2 ? "郡望＋姓＋氏" : "姓＋氏");
+            Text 摘 = 字(内容, "摘", 12, 三文, TextAnchor.MiddleLeft, 0f, 500f, 列宽, 22f);
+            摘.text = 族主人 == null
+                ? "还没选族长：先在上面点一个人"
+                : ("将立：「" + 立族名 + "」 ｜ 口径 " + 口径 + " ｜ 族长 " + 动作.名(族主人) + " ｜ 姓 " + 姓
+                    + " ｜ 聚落 " + (立族地名.Length > 0 ? 立族地名 : "未定") + " ｜ " + 立族格 + " 格");
+
+            钮(内容, "确认", "确认立族" + (族主人 == null ? "（先选族长）" : ""), 0f, 530f, 250f, 48f,
+                族主人 == null ? 条底 : 主蓝, 点确认立族, 族主人 == null ? 三文 : 正文);
+            钮(内容, "取消", "取消", 262f, 530f, 132f, 48f, 条底, 退一层, 次文);
+            钮(内容, "批量", "批量立族（旧）", 406f, 530f, 258f, 48f, 条底, 点批量立族, 次文);
+
+            Text 脚 = 字(内容, "脚", 11, 三文, TextAnchor.MiddleLeft, 0f, 588f, 列宽, 44f);
+            脚.text = "立族只动这一人：newClan 之后立刻把族名、姓、聚落、字辈、格数写进族档，"
+                + "并清空旧名册，让族里人按新姓重新取名。批量立族是旧的随机路子，留着兜底。\n"
+                + (最后动作.Length > 0 ? "最近：" + 最后动作 : "");
+            return 632f;
+        }
+
+        private static UnityAction 造选人(Actor a)
+        {
+            return delegate { 选族主(a); };
+        }
+
+        private static string 年龄带地(Actor a)
+        {
+            string 地 = 命名.取聚落名(a);
+            string 国 = "";
+            try
+            {
+                国 = a.kingdom == null ? "" : a.kingdom.name;
+            }
+            catch (Exception)
+            {
+            }
+            return (国.Length > 0 ? 国 + " · " : "") + (地.Length > 0 ? 地 : "无聚落");
+        }
+
+        private static float 混宽(float 宽)
+        {
+            return Mathf.Max(80f, 宽);
+        }
+
+        private static void 风格0()
+        {
+            设风格(0);
+        }
+
+        private static void 风格1()
+        {
+            设风格(1);
+        }
+
+        private static void 风格2()
+        {
+            设风格(2);
+        }
+
+        private static void 格18()
+        {
+            点格数(18);
+        }
+
+        private static void 格19()
+        {
+            点格数(19);
+        }
+
+        // ── 功能 ────────────────────────────────────────────────
+        private static void 点立族()
+        {
+            try
+            {
+                进立族页();
+                ModEntry.说("界面立族：进入立族页");
+            }
+            catch (Exception e)
+            {
+                // 页面没跳成，至少把原因说出来，别让「点了没反应」变成哑谜。
+                最后动作 = "立族页没开成：" + e.GetType().Name + " " + e.Message;
+                ModEntry.说("界面立族：" + 最后动作);
+                重绘();
+            }
         }
 
         private static void 点续辈()
@@ -1027,7 +1494,6 @@ namespace 氏族
             开关行(68f, "实时补名", "新生的人、新立的族在 0.3 秒内换成中文名", Settings.实时补名, 反实时);
             开关行(136f, "字辈循环", "十八字用完之后从头再转，族再大也不会没字可用", Settings.字辈循环, 反循环);
             开关行(204f, "女子也取字辈", "关掉后女性只取单字名，不占辈字", Settings.女子用辈, 反女子);
-            开关行(272f, "长氏族名", "郡望＋姓＋氏三段（陇西李氏），关掉只留姓＋氏", Settings.长氏族名, 反长名);
             开关行(340f, "他族也走中式", "精灵、兽人、矮人也用「姓＋氏」的句式", Settings.非人族中式, 反他族);
             开关行(408f, "F8 热键", "关掉后只能用页签钮（点氏族页签再点入口）进出面板", Settings.热键开窗, 反热键);
 
@@ -1049,10 +1515,23 @@ namespace 氏族
             钮(距.transform, "减", "－", 列宽 - 108f, 12f, 36f, 36f, 条底, 减代距, 正文);
             钮(距.transform, "加", "＋", 列宽 - 64f, 12f, 36f, 36f, 主蓝, 加代距, 正文);
 
-            Text 脚 = 字(内容, "脚", 11, 三文, TextAnchor.MiddleLeft, 0f, 616f, 列宽, 44f);
+            // 族名口径：立族页默认用哪一种写法（姓＋氏 / 聚落＋姓＋氏 / 郡望＋姓＋氏）。
+            Image 风 = 卡体(内容, 0f, 612f, 列宽, 60f, 22, null);
+            Text 风名 = 字(风.transform, "名", 15, 正文, TextAnchor.MiddleLeft, 20f, 8f, 320f, 24f);
+            风名.text = "族名口径";
+            Text 风说 = 字(风.transform, "说", 11, 三文, TextAnchor.MiddleLeft, 20f, 34f, 330f, 18f);
+            风说.text = "立族页的默认：姓＋氏 / 聚落＋姓＋氏 / 郡望＋姓＋氏";
+            钮(风.transform, "s0", "姓＋氏", 356f, 14f, 92f, 32f, Settings.族名风格 == 0 ? 主蓝 : 条底,
+                反风格0, Settings.族名风格 == 0 ? 正文 : 次文);
+            钮(风.transform, "s1", "聚落＋姓", 456f, 14f, 92f, 32f, Settings.族名风格 == 1 ? 主蓝 : 条底,
+                反风格1, Settings.族名风格 == 1 ? 正文 : 次文);
+            钮(风.transform, "s2", "郡望＋姓", 556f, 14f, 92f, 32f, Settings.族名风格 == 2 ? 主蓝 : 条底,
+                反风格2, Settings.族名风格 == 2 ? 正文 : 次文);
+
+            Text 脚 = 字(内容, "脚", 11, 三文, TextAnchor.MiddleLeft, 0f, 680f, 列宽, 44f);
             脚.text = "这些开关只改内存里的这一局；要长期生效请改 default_config.json。\n"
                 + "当前：" + Settings.摘要();
-            return 668f;
+            return 732f;
         }
 
         private static void 点重扫()
@@ -1077,6 +1556,24 @@ namespace 氏族
             泡图.raycastTarget = false;
             Text 泡文 = 字(泡, "文", 12, 值 ? 主蓝 : 三文, TextAnchor.MiddleCenter, 0f, 0f, 72f, 28f);
             泡文.text = 值 ? "已开" : "已关";
+        }
+
+        private static void 反风格0()
+        {
+            Settings.族名风格 = 0;
+            重绘();
+        }
+
+        private static void 反风格1()
+        {
+            Settings.族名风格 = 1;
+            重绘();
+        }
+
+        private static void 反风格2()
+        {
+            Settings.族名风格 = 2;
+            重绘();
         }
 
         private static void 反接管()
@@ -1349,6 +1846,15 @@ namespace 氏族
         }
     }
 }
+
+
+
+
+
+
+
+
+
 
 
 

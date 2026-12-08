@@ -18,6 +18,7 @@ namespace 氏族
         public static bool 实时补名 = true;
         public static bool 热键开窗 = true;
         public static bool 进世界开窗 = false;
+        public static int 族名风格 = 0;   // 0 姓＋氏 / 1 聚落＋姓＋氏 / 2 郡望＋姓＋氏
 
         public static string 最近一次 = "未装载";
 
@@ -42,6 +43,7 @@ namespace 氏族
             实时补名 = 读开关(cfg, ModEntry.键实时, 实时补名, ref 中);
             热键开窗 = 读开关(cfg, ModEntry.键热键, 热键开窗, ref 中);
             进世界开窗 = 读开关(cfg, ModEntry.键自动开, 进世界开窗, ref 中);
+            族名风格 = 读整数(cfg, ModEntry.键风格, 族名风格, ref 中, 0, 2);
             最近一次 = "读到 " + 中 + "/" + ModEntry.键总数 + " 项";
         }
 
@@ -51,7 +53,8 @@ namespace 氏族
                 + " ｜ 字辈循环=" + 字辈循环 + " ｜ 女子也取辈=" + 女子用辈
                 + " ｜ 长氏族名=" + 长氏族名 + " ｜ 他族中式=" + 非人族中式
                 + " ｜ 实时补名=" + 实时补名
-                + " ｜ F8 开窗=" + 热键开窗 + " ｜ 进世界展开=" + 进世界开窗;
+                + " ｜ F8 开窗=" + 热键开窗 + " ｜ 进世界展开=" + 进世界开窗
+                + " ｜ 族名风格=" + 族名风格;
         }
 
         private static NeoModLoader.api.ModConfigItem 找项(NeoModLoader.api.ModConfig cfg, string 键)
@@ -158,3 +161,4 @@ namespace 氏族
         }
     }
 }
+

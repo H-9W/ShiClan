@@ -15,6 +15,9 @@ namespace 氏族
         public string 字辈;        // 十八字
         public int 锚;             // 本族最小世系深度：这一族的第一代就是这个深度
         public int 已用代 = 0;     // 族谱「用到第几字」用
+        public string 地名 = "";   // 立族时族长所在聚落的基名（安阳），空则不用地名式
+        public string 自定名 = ""; // 玩家在立族页亲手定下的族名，最高优先
+        public int 格数 = 19;      // 族谱格数：18（上九＋下九）或 19（含「己」）
         public Dictionary<long, int> 代册 = new Dictionary<long, int>();
         public Dictionary<long, string> 名册 = new Dictionary<long, string>();
         public HashSet<string> 已用 = new HashSet<string>();
@@ -147,6 +150,11 @@ namespace 氏族
             族档 新 = 造档(c.species_id, c.id);
             族档表[c.id] = 新;
             新.锚 = 祖先深度(新, c.getUnits());
+            // 姓名式族名：老族没有立族记录，就按族长姓＋最老成员的聚落补一个地名。
+            if (Settings.族名风格 == 1)
+            {
+                新.地名 = 取聚落名(c);
+            }
             return 新;
         }
 
@@ -268,11 +276,24 @@ namespace 氏族
         public static string 氏族名(Clan c)
         {
             族档 档0 = 取族档(c);
+            // 玩家在立族页亲手定的名字优先，一个字都不再改。
+            if (!string.IsNullOrEmpty(档0.自定名))
+            {
+                return 档0.自定名;
+            }
             if (档0.类 == "人类")
             {
-                return Settings.长氏族名 && 档0.望.Length > 0
-                    ? 档0.望 + 档0.姓 + "氏"
-                    : 档0.姓 + "氏";
+                // 三种口径，按设置里的「族名风格」走：
+                //  0 姓＋氏（唐氏）  1 聚落＋姓＋氏（安阳唐氏）  2 郡望＋姓＋氏（陇西唐氏）
+                if (Settings.族名风格 == 1 && 档0.地名.Length > 0)
+                {
+                    return 档0.地名 + 档0.姓 + "氏";
+                }
+                if (Settings.族名风格 == 2 && 档0.望.Length > 0)
+                {
+                    return 档0.望 + 档0.姓 + "氏";
+                }
+                return 档0.姓 + "氏";
             }
             if (档0.类 == "精灵")
             {
@@ -290,8 +311,233 @@ namespace 氏族
             return 档0.姓 + "氏";
         }
 
-        public static string 家族名(Family f, Actor a)
+        // ── 立族用的姓氏与聚落 ──────────────────────────────────
+        public static int 姓数()
         {
+            return 姓望.人族姓望.Length;
+        }
+
+        // 「李|陇西」拆成姓与郡望，位号越界就回第 0 条，界面上的「换姓」不会取空。
+        public static string 姓取(int 位, out string 望)
+        {
+            if (姓望.人族姓望.Length == 0)
+            {
+                望 = "";
+                return "李";
+            }
+            int 条 = 位 % 姓望.人族姓望.Length;
+            if (条 < 0)
+            {
+                条 += 姓望.人族姓望.Length;
+            }
+            string 一 = 姓望.人族姓望[条];
+            int 竖 = 一.IndexOf('|');
+            if (竖 < 0)
+            {
+                望 = "";
+                return 一;
+            }
+            望 = 一.Substring(竖 + 1);
+            return 一.Substring(0, 竖);
+        }
+
+        // 只认汉字：英文/拼音城名不能进族名（「Anfan唐氏」没人看得懂）。
+        public static bool 有汉字(string s)
+        {
+            if (s == null)
+            {
+                return false;
+            }
+            for (int i = 0; i < s.Length; i++)
+            {
+                if (s[i] >= '\u4e00' && s[i] <= '\u9fff')
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // 聚落基名：先认游戏里这座城当前的名字（改名模块会把城改成中文，玩家自己也看得见），
+        // 拿不到中文名才退回地名池。用户口径：「哪个村哪个镇诞生的，就叫镇或村加姓」。
+        public static string 市名基(City c)
+        {
+            if (c == null)
+            {
+                return "";
+            }
+            string 真 = "";
+            try
+            {
+                真 = c.name;
+            }
+            catch (Exception)
+            {
+                真 = "";
+            }
+            if (真 != null)
+            {
+                真 = 真.Trim();
+            }
+            if (真 != null && 真.Length > 0 && 有汉字(真))
+            {
+                return 真;
+            }
+            return 姓望.地名[随机.位(c.id, 43, 姓望.地名.Length)];
+        }
+
+        // 「唐三」的头一个字就是姓：用户口径「姓唐的人开创的氏族叫唐氏」，姓跟着人走，不能随机发。
+        public static string 名首字(Actor a)
+        {
+            if (a == null)
+            {
+                return "";
+            }
+            string 名0 = "";
+            try
+            {
+                名0 = a.name;
+            }
+            catch (Exception)
+            {
+                return "";
+            }
+            if (名0 == null || 名0.Length < 2)
+            {
+                return "";
+            }
+            char 头 = 名0[0];
+            if (头 < '\u4e00' || 头 > '\u9fff')
+            {
+                return "";
+            }
+            return 头.ToString();
+        }
+
+        // 立族默认姓：先看这人名字的头一个字，没有中文名才退回种群姓池。
+        public static string 取立族姓(Actor a)
+        {
+            string 己 = 名首字(a);
+            if (己.Length > 0)
+            {
+                return 己;
+            }
+            return 取散档(a).姓;
+        }
+
+        // 把某个名字钉进名册：族长叫唐三，立了唐氏之后还得叫唐三，不能被字辈重排成唐安。
+        public static void 钉名(Actor a, string 名)
+        {
+            if (a == null || string.IsNullOrEmpty(名))
+            {
+                return;
+            }
+            族档 档0 = 档(a);
+            档0.名册[a.id] = 名;
+            if (!档0.已用.Contains(名))
+            {
+                档0.已用.Add(名);
+            }
+        }
+
+        public static City 找城(Actor a)
+        {
+            if (a == null)
+            {
+                return null;
+            }
+            object 城 = 反射.取(a, "city", "getCity", "home_city");
+            City 有 = 城 as City;
+            if (有 != null)
+            {
+                return 有;
+            }
+            try
+            {
+                if (a.kingdom != null)
+                {
+                    有 = 反射.取(a.kingdom, "capital", "getCapital", "capital_city") as City;
+                }
+            }
+            catch (Exception)
+            {
+            }
+            return 有;
+        }
+
+        public static string 取聚落名(Actor a)
+        {
+            return 市名基(找城(a));
+        }
+
+        public static string 取聚落名(Clan c)
+        {
+            if (c == null)
+            {
+                return "";
+            }
+            try
+            {
+                Actor 长 = c.hasChief() ? c.getChief() : null;
+                string 名 = 取聚落名(长);
+                if (名.Length > 0)
+                {
+                    return 名;
+                }
+                foreach (Actor a in c.getUnits())
+                {
+                    名 = 取聚落名(a);
+                    if (名.Length > 0)
+                    {
+                        return 名;
+                    }
+                }
+            }
+            catch (Exception)
+            {
+            }
+            return "";
+        }
+
+        // 立族页按下「确认」后落到这里：把玩家选的姓、聚落、族名、字辈、格数写进族档。
+        // 族名一旦写成自定名，后续改名不再覆盖它；姓与字辈变了，旧名册清空重取。
+        public static void 定族(Clan c, string 族名, string 姓, string 聚落, string 首诗, int 格数)
+        {
+            if (c == null)
+            {
+                return;
+            }
+            族档 档0 = 取族档(c);
+            if (!string.IsNullOrEmpty(姓))
+            {
+                档0.姓 = 姓;
+            }
+            if (!string.IsNullOrEmpty(聚落))
+            {
+                档0.地名 = 聚落;
+            }
+            if (首诗 != null && 首诗.Length == 字辈.一首字数)
+            {
+                档0.字辈 = 首诗;
+            }
+            档0.格数 = 格数 == 18 ? 18 : 19;
+            if (!string.IsNullOrEmpty(族名))
+            {
+                档0.自定名 = 族名;
+                try
+                {
+                    c.name = 族名;
+                }
+                catch (Exception)
+                {
+                }
+            }
+            档0.名册.Clear();
+            档0.已用.Clear();
+            档0.已用代 = 0;
+        }
+
+        public static string 家族名(Family f, Actor a)        {
             族档 档0 = 取家档(f, a);
             return 档0.类 == "人类" ? 档0.姓 + "家" : 档0.姓 + "一门";
         }
@@ -461,5 +707,8 @@ namespace 氏族
         }
     }
 }
+
+
+
 
 

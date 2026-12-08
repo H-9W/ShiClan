@@ -20,7 +20,8 @@ namespace 氏族
         public const string 键实时 = "shiclan_live_watch";
         public const string 键热键 = "shiclan_hotkey";
         public const string 键自动开 = "shiclan_open_on_load";
-        public const int 键总数 = 10;
+        public const string 键风格 = "shiclan_name_style";
+        public const int 键总数 = 11;
 
         public static ModEntry 实;
         public static string 阶段 = "还没装载";
@@ -237,6 +238,7 @@ namespace 氏族
         }
     }
 }
+
 
 
 
