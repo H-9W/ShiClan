@@ -37,9 +37,9 @@
       "FloatVal": 0.0,
       "MaxFloatVal": 1.0,
       "MinFloatVal": 0.0,
+      "IntVal": 18,
       "MaxIntVal": 30,
       "MinIntVal": 8,
-      "IntVal": 18,
       "Callback": null
     },
     {
@@ -127,19 +127,6 @@
       "Callback": null
     },
     {
-      "Type": 4,
-      "Id": "shiclan_name_style",
-      "IconPath": null,
-      "BoolVal": false,
-      "TextVal": null,
-      "FloatVal": 0.0,
-      "MaxFloatVal": 1.0,
-      "MinFloatVal": 0.0,
-      "IntVal": 0,
-      "MaxIntVal": 2,
-      "MinIntVal": 0,
-      "Callback": null
-    },    {
       "Type": 0,
       "Id": "shiclan_open_on_load",
       "IconPath": null,
@@ -152,8 +139,20 @@
       "MaxIntVal": 0,
       "MinIntVal": 0,
       "Callback": null
+    },
+    {
+      "Type": 4,
+      "Id": "shiclan_name_style",
+      "IconPath": null,
+      "BoolVal": false,
+      "TextVal": null,
+      "FloatVal": 0.0,
+      "MaxFloatVal": 1.0,
+      "MinFloatVal": 0.0,
+      "IntVal": 0,
+      "MaxIntVal": 2,
+      "MinIntVal": 0,
+      "Callback": null
     }
   ]
 }
-
-

@@ -1,226 +1,182 @@
-<p align="center"><img src="docs/banner.jpg" alt="ShiClan · WorldBox Mod" width="100%"></p>
+<p align="center"><img src="docs/banner.jpg" alt="Clan — a Chinese clan & lineage mod for WorldBox" width="100%"></p>
+
+# Clan — a Chinese clan & lineage mod for WorldBox
+
+Adds a Chinese-style **clan / family** layer to *WorldBox* (0.51.2 + NeoModLoader): same-surname people are gathered into clans automatically, descendants are named by generation characters over 18 generations, the clan elder's surname and the clan's surname are locked to the same character, and a fully Chinese UI gives you the clan wall, lineage tree, ranking and export.
+
+- GUID: `qoder.clan`
+- Version: **1.0.3** (2026-12-12)
+- Target: WorldBox 0.51.2 ｜ NeoModLoader ｜ `ModType: NEOMOD`
+
+---
+
+## What 1.0.3 changes
+
+1.0.3 does two things: **it removes every trace of the old "Xiuxian / cultivation" integration**, and **it turns the clan panel into a real lineage tool**. Earlier 1.0.x builds reflected into an external cultivation mod to read qi, realms, cultivators and ascensions, and grew a whole "immortal gate" page inside the clan UI. That mod is gone, so those readings were dead weight refreshed every frame. After 1.0.3 this mod is **standalone**: it does not reference, reflect into, or detect any other mod.
+
+**Added**
+
+| Where | What |
+| --- | --- |
+| Clan wall | Three sort orders (members / generations / newest) plus a 「大宗」-only filter, with the active rule shown on the right |
+| Clan card | A crest stamp on the left (first character of the clan name: gold for 大宗, blue otherwise) and a 「字辈 n/18」 sub-line |
+| Ranking page | Three boards — clan / 大宗 / generation-character — switchable in one click |
+| Lineage page | Copy the lineage to the clipboard, export CSV (opens straight in Excel), export Markdown (master table + per-clan trees) |
+| Export | CSV carries all 19 generation slots plus representatives; Markdown puts the full-clan table first, then each clan's tree |
+
+**Removed**
+
+| Where | What |
+| --- | --- |
+| `联动.cs` | Whole file deleted (cultivator rows, clan fortune, immortal-gate thresholds, realm text, ascension counters, all reflection into `修仙模组.*`) |
+| Title bar | The 「仙」 button |
+| Immortal-gate page (old layer 5) | Entire page incl. fortune-sorted lists |
+| Ranking page | 「仙道榜」 and 「修士榜」, leaving only the member-count clan list |
+| Clan card | Secondary line 「修 n 人 ｜ 族运 n」; badge now only shows 「大宗」 (≥60 members) |
+| Lineage page | Realm / fortune / realm-distribution text and the `·realm` suffix on representative names |
+| Settings page | The 「族运」 card and its recalc button; page height back to 732 |
+| Naming | Stripping of `·仙门` / `·仙族` suffixes |
+| Layers | The founding page moved from layer 6 to layer 5, with back/redraw/input checks updated |
+
+**Also fixed**
+
+- Version string synced everywhere (`mod.json`, `ModEntry`, startup log, self-check line).
+- Five self-drawn icons (tab, found, next generation, next clan, restore) redrawn as transparent stamps under `图标\*.png`.
+- Build gate rebuilt: references NML's `Assembly-CSharp-Publicized.dll` (required for `species_id`, `SystemManager.dict`, `NanoObject.name`), and passes csc arguments through a response file so Chinese/space paths are not split.
+
+**Kept**
+
+- The 1.0.2-fix1 surname correction (elder surname / household surname / clan surname forced to one character), `命名.校齐`, `改名.齐人物`.
+- The panel still **never** opens by itself — only F8 or the side tab.
+
+---
+
+## Features
+
+1. **Automatic clan founding** — same-surname groups that reach a size threshold become a clan; elder and clan surname are locked together.
+2. **Generation naming** — each clan gets a generation character sequence (18 by default, optional cycling); names are `surname + generation char + given name`, women included by default.
+3. **Surname correction** — every 3 rounds (≤200 people per round) walks Chinese-named people with a clan or household and repairs mismatches.
+4. **Clan wall** — member count, elder, highest generation and 「大宗」 status at a glance.
+5. **Lineage page** — 18 generation slots, used generation characters, representative people, per-clan export.
+6. **Ranking** — sorted by member count, click a row to jump to its lineage.
+7. **Lineage mini-window** — F8 to toggle, draggable, remembers its position.
+8. **Fully Chinese UI** — plus a 6400+ entry localization key table exported on load to `工具\out\键表.txt`.
+
+---
+
+## Screenshots
+
+Real 1.0.3 captures (empty game, shown only to make the panel structure clear).
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/version-1.0.1-c8a55b?style=for-the-badge&labelColor=1b1f1c"></a>
-  <img src="https://img.shields.io/badge/platform-WorldBox%20%C2%B7%20NeoModLoader-2f6f52?style=for-the-badge&labelColor=1b1f1c">
-  <img src="https://img.shields.io/badge/C%23-5-3a6ea5?style=for-the-badge&labelColor=1b1f1c">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-b5651d?style=for-the-badge&labelColor=1b1f1c"></a>
+<img src="https://raw.githubusercontent.com/H-9W/ShiClan/main/%E6%88%AA%E5%9B%BE/1-%E6%9D%BF%E5%9D%97%E9%A1%B5.png" width="370" alt="Overview page">
+<img src="https://raw.githubusercontent.com/H-9W/ShiClan/main/%E6%88%AA%E5%9B%BE/2-%E6%97%8F%E5%8D%A1%E5%A2%99%E6%8E%92%E5%BA%8F%E6%9D%A1.png" width="370" alt="Clan wall">
 </p>
 
 <p align="center">
-WorldBox names its clans by gluing English syllables together. <b>ShiClan</b> replaces them with the old Chinese gentry pattern:<br>
-<b>commandery + surname + clan name</b> (e.g. 陇西李氏), plus <b>18-character generation poems</b> that hand out one name per generation,<br>
-and a <b>19-cell ancestor chart</b> (nine up, self, nine down) showing how many people sit in each generation and where the patriarch stands.
+<img src="https://raw.githubusercontent.com/H-9W/ShiClan/main/%E6%88%AA%E5%9B%BE/3-%E6%8E%92%E8%A1%8C%E4%B8%89%E6%A6%9C.png" width="560" alt="Ranking page">
 </p>
-
-<p align="center">
-  <a href="README.md">中文</a> ·
-  <a href="#install">Install</a> ·
-  <a href="#ui">UI</a> ·
-  <a href="#what-it-does">Features</a> ·
-  <a href="#naming">Naming</a> ·
-  <a href="#config">Config</a> ·
-  <a href="#cultivation-mod-integration">Cultivation</a> ·
-  <a href="#download">Download</a> ·
-  <a href="#changelog">Changelog</a>
-</p>
-
-> Names only. Population caps, inheritance and diplomacy rules are untouched.
 
 ---
 
 ## Install
 
-1. Download the latest `ShiClan-<version>.zip` from the [latest release](../../releases/latest) and unzip it.
-2. Drop the whole `氏族` folder into:
+1. Close the game.
+2. Drop the `氏族` folder into:
 
    ```
-   ...\worldbox_Data\StreamingAssets\mods\
+   <game>\worldbox_Data\StreamingAssets\mods\
    ```
 
-3. Make sure [NeoModLoader](https://github.com/Kello-jo/NeoModLoader) is installed — `mod.json` declares `NEOMOD`.
-4. Launch the game. This log line means it loaded:
+   You should then have `mods\氏族\mod.json` at that level — no extra nesting.
+3. Delete the old compile cache (mandatory when switching builds):
 
    ```
-   [氏族] 阶段 Init：氏族模组 v1.0.1 进了游戏
+   <game>\worldbox_Data\StreamingAssets\mods\NML\CompiledMods\QODER_CLAN.dll
+   <game>\worldbox_Data\StreamingAssets\mods\NML\CompiledMods\QODER_CLAN.pdb
    ```
 
-> NML compiles `源码\*.cs` at runtime; you do not need to build anything. Edit a `.cs` file, relaunch, done.
+4. Start the game. NML compiles `源码\*.cs` automatically. In `Player.log` you should see:
+
+   ```
+   [氏族] 阶段 Init：氏族模组 v1.0.3 进了游戏
+   [氏族] 阶段 OnModLoad：配置 读到 11/11 项 ｜ ...
+   [氏族] 阶段 PostInit：图标 自研图标：5/5 张，全部回读命中 ｜ ...
+   [氏族] 页签：氏族页签已建：shiclan_tab
+   ```
 
 ---
 
-## UI
+## Usage
 
-The panel never opens on its own — loading a world, restarting, switching saves are all silent.
-
-| Layer | What you see | How to get there |
-|---|---|---|
-| **0 · Kindred** | Four cards: Human / Orc / Elf / Dwarf, each showing 「N clans ｜ M people」, plus an "Other" card when non-standard clans exist. Footer shows clan count, enrolled people, eligible people, great-clan count | Tap a card |
-| **1 · Clan wall** | Clan cards, 10 per page: name, population, patriarch, highest generation, index, 「大宗」 at ≥60 people, 「修 n 人」 when the cultivation mod is installed | Tap a clan |
-| **2 · Genealogy** | Clan name + four stat blocks, an 18-character poem row (past = gold, current = blue, future = grey), and the 19-cell ancestor chart (title ｜ count ｜ notable member · realm) | Six buttons: extend generations / found another clan / restore original names / export this clan / export all |
-| **3 · Settings** | Seven toggles + generation-gap stepper, applied immediately | 「设」 in the title bar |
-| **4 · Ranking** | Top 7 clans by population (tap a row to jump into its genealogy), great-clan stats, plus a cultivator board when the cultivation mod is installed | 「榜」 in the title bar |
-| **Immortal gate** | Qi density, cultivator count, ascensions, immortal-gate clans; clans with cultivators ranked by clan fortune; recent events | 「仙」 in the title bar |
-
-```mermaid
-flowchart LR
-    L0["Layer 0 · Kindred<br/>Human / Orc / Elf / Dwarf"]
-    L1["Layer 1 · Clan wall<br/>10 clans / page"]
-    L2["Layer 2 · Genealogy<br/>19 cells + poem"]
-    SET["Settings<br/>7 toggles + gap"]
-    RANK["Ranking<br/>clans / great clans / cultivators"]
-    IMM["Immortal gate<br/>fortune rank · events"]
-    L0 --> L1 --> L2
-    L0 -. "set" .-> SET
-    L0 -. "rank" .-> RANK
-    L0 -. "immortal" .-> IMM
-```
-
-Hold the title bar to drag the whole panel; 「刷」 re-reads live data, 「×」 collapses, 「‹」 goes back, Esc behaves like back. The panel repaints only on open, page turn and action — never on a timer — to avoid a rebuild every second.
-
-Two entry points: the <kbd>F8</kbd> hotkey (can be disabled in settings) and the 「氏族」 tab in the bottom bar.
+- Open the panel from the right-hand tab bar (the 「族」 stamp icon) or press **F8** for the lineage window.
+- Five layers: **overview → clan wall → lineage → settings → ranking**, plus a custom founding page (no clan is ever created without confirming that page).
+- The panel is draggable, remembers its position, is transparent/borderless, stays on top, and never auto-opens.
 
 ---
 
-## What it does
+## Configuration
 
-- **Found a clan** — group adults that are civilised and clanless into a clan, give it a Chinese name, draw one 18-character generation poem.
-- **Extend generations** — assign the generation character for each rank and rename members who still lack a Chinese name.
-- **Restore original names** — revert only the names this mod changed; everything else is left alone.
-- **Export** — dump the 19 cells and the poem into `族谱\` as txt; existing files get a timestamp suffix instead of being overwritten.
-- **Live renaming** — new births, new clans, and new kingdoms / cities / families / civilisations / languages / religions / alliances / subspecies are renamed within ~0.3 s (one scan every 20 frames).
+Group `shiclan_main`, 11 items:
 
-## Naming
-
-- **Humans**: `commandery + surname + clan` — 陇西李氏, 琅琊王氏; short mode keeps surname + clan only.
-- **Elves**: surname + clan · nature word (风氏·银月林). **Orcs**: tribe + 部 (黑石部). **Dwarves**: forge + 氏 (铁炉氏). **Others**: nocturnal word + 氏 (幽冥氏).
-- **People**: surname + generation character + one-character given name (李承宗). Whether women receive generation characters is configurable.
-- **Poems**: 16 poems of exactly 18 characters, chosen by clan id, shared by the whole clan; from generation 19 the cycle setting decides whether it starts over.
-
-## The 19 cells
-
-> Up: father, grandfather, great-grandfather, 4th–9th ancestors (高祖 … 鼻祖)
-> Self
-> Down: son, grandson, great-grandson, 玄孙, 来孙, 晜孙, 仍孙, 云孙, 耳孙
-
-A real father chain is always followed upwards. Without one, generations are estimated from the founding ancestor's age and `shiclan_gen_gap` (18 years by default). Recursion is depth-capped, so it cannot hang.
+| Key | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `shiclan_enabled` | bool | on | Master switch |
+| `shiclan_take_names` | bool | on | Take over nameplates (renaming) |
+| `shiclan_gen_gap` | int | 18 | Years per generation (8–30) |
+| `shiclan_zi_cycle` | bool | on | Cycle generation characters when exhausted |
+| `shiclan_female_gen` | bool | on | Women also get a generation character |
+| `shiclan_long_clan` | bool | on | Use long clan names |
+| `shiclan_style_other` | bool | on | Chinese style for non-human species |
+| `shiclan_live_watch` | bool | on | Live naming for newcomers |
+| `shiclan_hotkey` | bool | on | Enable F8 |
+| `shiclan_open_on_load` | bool | off | Auto-expand panel on load (off by default) |
+| `shiclan_name_style` | int | 0 | Clan name style (0–2) |
 
 ---
 
-## Config
-
-`default_config.json`, group `shiclan_main`:
-
-| Key | Type | Default | Effect |
-|---|---|---|---|
-| `shiclan_enabled` | Bool | `true` | Master switch |
-| `shiclan_take_names` | Bool | `true` | Take over every name on the map |
-| `shiclan_gen_gap` | Int | `18` | Years per generation when no father chain exists (8–30) |
-| `shiclan_zi_cycle` | Bool | `true` | Restart the poem after 18 generations |
-| `shiclan_female_gen` | Bool | `true` | Women also receive generation characters |
-| `shiclan_long_clan` | Bool | `true` | Legacy switch, superseded by `shiclan_name_style` in 1.0.1 (kept so old configs still load) |
-| `shiclan_name_style` | Int | `0` | Clan-name pattern: `0` surname + 氏 / `1` settlement + surname + surname-clan / `2` commandery + surname + clan |
-| `shiclan_style_other` | Bool | `true` | Chinese-style patterns for elves / orcs / dwarves |
-| `shiclan_live_watch` | Bool | `true` | Live renaming |
-| `shiclan_hotkey` | Bool | `true` | F8 opens the panel |
-| `shiclan_open_on_load` | Bool | `false` | Auto-expand on load. Off by default |
-
-Toggles in the settings page only affect the current session in memory; edit the JSON for permanent changes.
-
----
-
-## Cultivation mod integration
-
-Bidirectional and reflection-based — nothing breaks when the other mod is absent.
-
-```mermaid
-flowchart LR
-    subgraph ShiClan
-        A1["Cultivators join clans<br/>via Actor.clan"]
-        A2["Clan fortune<br/>cultivators×2 + ascensions×10 + great clans×5"]
-        A3["Immortal gate<br/>fortune ≥ 25"]
-    end
-    subgraph Cultivation
-        B1["Qi gathering bonus<br/>1.05 + fortune×1% + +2% per Nascent Soul"]
-        B2["Spirit root inheritance<br/>35% same tier"]
-        B3["Event log carries clan name<br/>entry / breakthrough / ascension"]
-    end
-    A1 --> B1
-    A2 --> B3
-    A3 --> B3
-    B2 --> A1
-```
-
-- **ShiClan → cultivation**: qi gathering scales with clan fortune (capped ×1.5); a high-tier spirit root in the clan gives descendants a 35% chance of the same tier; entry, breakthrough and ascension are logged as 「陇西李氏·李承宗 破入 金丹」; the cultivation mod's own dashboard gains a clans page.
-- **Cultivation → ShiClan**: cultivators are grouped into clans, clan fortune uses the same formula, qualifying clans get a 「·仙门」 suffix, notable names in the 19 cells carry their realm, and a new 「仙」 page lists Qi density, cultivators, ascensions and immortal-gate clans.
-
----
-
-## Repository layout
-
-```
-氏族/
-├─ mod.json                  # GUID qoder.clan, ModType NEOMOD, version 1.0.1
-├─ default_config.json       # 11 settings, group shiclan_main
-├─ 源码/                     # all C# sources, compiled by NML at runtime
-├─ 图标/                     # 256×256 icons for the tab and action buttons
-├─ 族谱/                     # where "export genealogy" writes
-├─ 工具/                     # offline checks (C# 5 syntax gate, icon generator, input sims)
-├─ docs/banner.jpg           # repository banner
-├─ .github/                  # issue forms and release workflow
-├─ CHANGELOG.md / LICENSE / README_EN.md
-```
-
-## Local checks
+## Build from source
 
 ```powershell
-# C# 5 syntax gate — stricter than NML's Roslyn, so passing here means NML will pass too
-powershell -ExecutionPolicy Bypass -File .\工具\编译校验.ps1
-
-# config sanity
-Get-Content .\mod.json -Raw | ConvertFrom-Json | Out-Null
-Get-Content .\default_config.json -Raw | ConvertFrom-Json | Out-Null
+& .\工具\编译校验.ps1   # C# 5 gate, output 工具\out\氏族.dll
+& .\工具\画图标.ps1     # redraw the 5 icons (only if missing)
+& .\工具\装机.ps1       # install into the game and clear the cache
 ```
 
-> The syntax gate needs a local WorldBox install (the script's `$游戏` variable points at `worldbox_Data`). CI only validates JSON and structure, it does not compile.
+Requires `csc.exe` from .NET Framework 3.5/4.0 (`Framework64\v4.0.30319`), the game's `Managed` assemblies, `mods\NML\Assembly-CSharp-Publicized.dll` (mandatory — the plain one fails on protected members), and `mods\NeoModLoader.dll`.
 
 ---
 
-## 1.0.1 refinements
+## Version history
 
-**Snapshot-based readings (`检测.cs`)** — the panel used to re-scan every actor on every repaint (kindred layer once, footer again, ranking page again). Now one snapshot is reused for 2.5 s; repaints only read fields, and 「刷」 or the settings-page 「立即重扫」 forces a recount. Clan count, enrolled people, great clans and largest clan come from a single pass over `读数.族表`, with `检测.大宗线 = 60` as the only threshold, and 「可立族」 still matches `动作.立族()` line by line. New readings: cultivators, immortal-gate clans, unreadable containers — plus a 「检测快照」 card in settings showing the snapshot age and a rescan button.
+- **v1.0.3** (2026-12-12): cultivation integration fully removed (`联动.cs`, immortal-gate page, cultivation rankings, fortune card, cultivator/realm annotations); layers 6 → 5; version bumped end to end; icons redrawn; build gate moved to the Publicized assembly + response file.
+- **v1.0.2-fix1** (2026-12-09): fixed "elder is Li but the clan is Bai" surname mismatch — three surname channels now all read the actual elder/household surname, `命名.校齐` corrects every 3 rounds, a founded clan's surname is locked.
+- **v1.0.2** (2026-12-09): settings page redesign, draggable and non-auto-opening panel, per-clan/all-clan export.
+- **v1.0.1-fix1** (2026-12-09): fixed tab icon loading and the missing first redraw.
+- **v1.0.1** (2026-12-08): lineage window, ranking, 18 generation slots.
+- **v1.0.0** (2026-12-08): skeleton — founding, generation naming, clan wall.
 
-**Panel polish** — every button has its own hover tint (blue buttons brighten instead of going flat grey); double-click the title bar to re-centre; dragging is clamped so the panel can never leave the screen; the subtitle is width-limited so it no longer slides under the 「仙」 button; the four genealogy stat blocks sit on a 166 px grid and no longer overflow by 4 px; the footer note shifts down 100 px when an 「其他族」 card is present; the genealogy index row and the generation-poem heading split duties; 「name · realm」 truncates past 9 characters; pagination stops at the last page; the cultivator board shows each member's clan.
+## Downloads
 
-**Allocation** — hit-testing reuses a corner array instead of allocating a thousand small arrays per second.
+| File | Size | SHA-256 | Note |
+| --- | --- | --- | --- |
+| `ShiClan-1.0.3.zip` | see `SHA256SUMS.txt` | see `SHA256SUMS.txt` | Current build, source + icons + tools + compiled dll |
+| `ShiClan-1.0.2-fix1.zip` | 125,647 B | `97F8C73DC11B5D4215F7D2C661907272455474814CECEB53A7008A6F2651A7EA` | History (file lost with the old project folder; checksum record only) |
+| `ShiClan-1.0.2.zip` | 109,785 B | `53628EAFDA55E48D45995B5FCFC51C0E5FD5DA97D4570293768CB7F90925808D` | History (same) |
+| `ShiClan-1.0.1-fix1.zip` | 106,646 B | `D9FE7607784DD997F358125CE79F65F9061FDB3D5E2F56D2CFED80660E5F1B21` | History (same) |
+
+### 1.0.3 checksum
+
+A zip cannot contain its own hash, so the checksum lives in `SHA256SUMS.txt` next to the archive (`hash  filename`, verifiable with `certutil -hashfile ShiClan-1.0.3.zip SHA256`).
 
 ---
 
-## 1.0.1-fix1 — surname-first naming and the found-a-clan entry
+## Known limitations
 
-- **Surname follows the person**: the founding page defaults the surname to the patriarch's first character (唐三 → 唐氏) instead of a random draw from a 70-surname pool; press 「换姓」 to override with a picked surname / commandery.
-- A surname missing from the commandery table leaves the commandery blank, so no more 「陇西唐氏」 style mismatches.
-- **Settlement** is the city's current Chinese name (city / town / village suffix preserved); falls back to the place-name pool, then to 「未取到」 with the pattern greyed out.
-- **Layer 6 founding page**: pick a patriarch (sorted by age, rerollable), change the surname, preview the three name patterns live, edit the clan name, cycle 16 poems, switch between 18 and 19 cells. 「立族」 now only opens the page; 「确认立族」 builds the clan and jumps straight to its genealogy.
-- After founding, the patriarch keeps his original name; only members whose name clashes with the new surname are renamed.
-- **NML cache**: NML prefers `mods\NML\CompiledMods\QODER_CLAN.dll`. Delete that file after swapping sources, or the old code keeps running.
-
----
-
-## Download
-
-| Version | File | Size | Platform | Date |
-|---|---|---|---|---|
-| 1.0.0 | [ShiClan-1.0.0.zip](../../releases/download/v1.0.0/ShiClan-1.0.0.zip) | ≈ 89 KB | WorldBox + NML | 2026-12-08 |
-| 1.0.1 | [ShiClan-1.0.1.zip](../../releases/download/v1.0.1/ShiClan-1.0.1.zip) | ≈ 92 KB | WorldBox + NML | 2026-12-09 |
-| 1.0.1 (fix1) | [ShiClan-1.0.1-fix1.zip](../../releases/download/v1.0.1-fix1/ShiClan-1.0.1-fix1.zip) | ≈ 103 KB | WorldBox + NML | 2026-12-09 |
-
-> Unzip and drop the whole `氏族` folder into `worldbox_Data\StreamingAssets\mods\`. Checksums and notes live in [CHANGELOG.md](CHANGELOG.md) and the matching release.
-
-## Changelog
-
-See [CHANGELOG.md](CHANGELOG.md). Version rows are appended, never merged.
+- The 1.0.3 source was reconstructed by decompiling the previous build (the original project folder had been emptied). **Chinese code comments cannot be restored**; logic and all UI strings are intact.
+- Loading an old save may briefly show inconsistent surnames on already-renamed characters; `命名.校齐` converges within 3 rounds.
+- Verified by offline compile and load logs only; no long multi-generation soak test.
 
 ## License
 
-[MIT](LICENSE) © 2026 QODER. Not affiliated with WorldBox or its developers. Provided as-is.
+MIT — see `LICENSE`.
